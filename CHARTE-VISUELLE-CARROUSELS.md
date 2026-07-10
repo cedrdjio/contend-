@@ -54,6 +54,14 @@
 - [ ] Fautes relues ? Chiffres vérifiés (seuils officiels à jour) ?
 - [ ] Hashtags copiés depuis la fiche Notion du post ?
 
-## 🧪 Exemples générés
+## 🧪 Exemples générés (Canva)
 
-3 carrousels d'exemple ont été générés dans Canva pour valider ce style (liens dans le récapitulatif de livraison). Dupliquez-les comme gabarit pour les prochains posts.
+3 carrousels d'exemple ont été générés dans votre compte Canva pour valider ce style. Ouvrez-les, ajustez le texte/logo, puis **dupliquez-les comme gabarit** pour les prochains posts.
+
+| Exemple | Sujet | Lien d'édition Canva |
+| --- | --- | --- |
+| 1 | Simulateur d'éligibilité (aimant à leads) | https://www.canva.com/d/gdF_jx0N0SHyOfj |
+| 2 | 5 erreurs qui font refuser un visa étudiant (3 slides) | https://www.canva.com/d/tVbxjsQUTGJlfYl |
+| 3 | Prêt à changer de continent ? (offre / conversion) | https://www.canva.com/d/4BlJtGaRKjpy1M5 |
+
+> Canva génère des pages premium à fort impact ; pour un carrousel complet, dupliquez la page et déclinez le contenu slide par slide en suivant la structure ci-dessus. Astuce : dans Canva, « Redimensionner » permet aussi de sortir la version Story 9:16 et le post carré LinkedIn.
