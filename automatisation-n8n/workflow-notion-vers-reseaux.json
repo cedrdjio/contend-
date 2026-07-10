@@ -1,0 +1,203 @@
+{
+  "name": "SwitchPoint — Publication auto (Notion → LinkedIn/Facebook/Instagram/TikTok)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "days", "triggerAtHour": 8, "triggerAtMinute": 0 }
+          ]
+        }
+      },
+      "id": "trigger-schedule",
+      "name": "Chaque jour à 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-100, 300]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": "78405de2-8c0a-454e-b737-782f1d3fcd28",
+        "returnAll": true,
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "key": "Statut|select",
+              "condition": "equals",
+              "selectValue": "Programmé"
+            },
+            {
+              "key": "Date|date",
+              "condition": "is",
+              "date": "={{ $now.format('yyyy-MM-dd') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "notion-get-posts",
+      "name": "Notion — posts du jour (Programmé)",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [140, 300],
+      "credentials": {
+        "notionApi": { "id": "REMPLACER", "name": "Notion account" }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            { "conditions": { "options": {}, "conditions": [ { "leftValue": "={{ $json.property_reseau_principal }}", "rightValue": "LinkedIn", "operator": { "type": "string", "operation": "equals" } } ] }, "outputKey": "LinkedIn" },
+            { "conditions": { "options": {}, "conditions": [ { "leftValue": "={{ $json.property_reseau_principal }}", "rightValue": "Facebook", "operator": { "type": "string", "operation": "equals" } } ] }, "outputKey": "Facebook" },
+            { "conditions": { "options": {}, "conditions": [ { "leftValue": "={{ $json.property_reseau_principal }}", "rightValue": "Instagram", "operator": { "type": "string", "operation": "equals" } } ] }, "outputKey": "Instagram" },
+            { "conditions": { "options": {}, "conditions": [ { "leftValue": "={{ $json.property_reseau_principal }}", "rightValue": "TikTok", "operator": { "type": "string", "operation": "equals" } } ] }, "outputKey": "TikTok" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "switch-reseau",
+      "name": "Aiguiller par réseau",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [400, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/v2/ugcPosts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [ { "name": "X-Restli-Protocol-Version", "value": "2.0.0" } ] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"author\": \"urn:li:organization:VOTRE_ID_PAGE\",\n  \"lifecycleState\": \"PUBLISHED\",\n  \"specificContent\": {\n    \"com.linkedin.ugc.ShareContent\": {\n      \"shareCommentary\": { \"text\": {{ JSON.stringify($json.property_legende + '\\n\\n' + $json.property_cta + '\\n\\n' + $json.property_hashtags) }} },\n      \"shareMediaCategory\": \"NONE\"\n    }\n  },\n  \"visibility\": { \"com.linkedin.ugc.MemberNetworkVisibility\": \"PUBLIC\" }\n}",
+        "options": {}
+      },
+      "id": "post-linkedin",
+      "name": "Publier sur LinkedIn",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 60]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/VOTRE_ID_PAGE_FB/photos",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"url\": {{ JSON.stringify($json.property_visuel_url) }},\n  \"caption\": {{ JSON.stringify($json.property_legende + '\\n\\n' + $json.property_cta + '\\n\\n' + $json.property_hashtags) }},\n  \"access_token\": \"VOTRE_PAGE_ACCESS_TOKEN\"\n}",
+        "options": {}
+      },
+      "id": "post-facebook",
+      "name": "Publier sur Facebook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/VOTRE_ID_COMPTE_IG/media",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"image_url\": {{ JSON.stringify($json.property_visuel_url) }},\n  \"caption\": {{ JSON.stringify($json.property_legende + '\\n\\n' + $json.property_cta + '\\n\\n' + $json.property_hashtags) }},\n  \"access_token\": \"VOTRE_PAGE_ACCESS_TOKEN\"\n}",
+        "options": {}
+      },
+      "id": "post-instagram-1",
+      "name": "Instagram — créer le média",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v20.0/VOTRE_ID_COMPTE_IG/media_publish",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"creation_id\": {{ JSON.stringify($json.id) }},\n  \"access_token\": \"VOTRE_PAGE_ACCESS_TOKEN\"\n}",
+        "options": {}
+      },
+      "id": "post-instagram-2",
+      "name": "Instagram — publier",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 400]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://open.tiktokapis.com/v2/post/publish/inbox/video/init/",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [ { "name": "Authorization", "value": "Bearer VOTRE_TOKEN_TIKTOK" }, { "name": "Content-Type", "value": "application/json" } ] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"source_info\": {\n    \"source\": \"PULL_FROM_URL\",\n    \"video_url\": {{ JSON.stringify($json.property_visuel_url) }}\n  }\n}",
+        "options": {}
+      },
+      "id": "post-tiktok",
+      "name": "Envoyer sur TikTok (boîte de réception)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 560]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": "={{ $json.id }}",
+        "propertiesUi": {
+          "propertyValues": [
+            { "key": "Statut|select", "selectValue": "Publié" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "notion-mark-published",
+      "name": "Notion — marquer « Publié »",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [1160, 300],
+      "credentials": {
+        "notionApi": { "id": "REMPLACER", "name": "Notion account" }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 🧭 Comment ça marche\n\n1. **Chaque matin à 08:00**, le workflow lit la base Notion.\n2. Il récupère les posts dont **Statut = Programmé** et **Date = aujourd'hui**.\n3. Il aiguille chaque post vers le bon réseau et publie.\n4. Il repasse le **Statut à « Publié »** dans Notion.\n\n### ⚙️ À configurer avant d'activer\n- Connecter le **compte Notion** (credential) sur les 2 nœuds Notion.\n- Remplacer `VOTRE_ID_PAGE`, `VOTRE_PAGE_ACCESS_TOKEN`, `VOTRE_TOKEN_TIKTOK`, etc.\n- Vérifier les **noms de propriétés** renvoyés par le nœud Notion (souvent `property_xxx`) et ajuster les expressions si besoin.\n- Ajouter dans Notion une propriété **URL du visuel** (image/vidéo publiquement accessible) — nécessaire pour FB/IG/TikTok.\n\n👉 Guide détaillé : `GUIDE-N8N.md`",
+        "height": 420,
+        "width": 420
+      },
+      "id": "sticky-doc",
+      "name": "Notice",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-120, -180]
+    }
+  ],
+  "connections": {
+    "Chaque jour à 08:00": { "main": [ [ { "node": "Notion — posts du jour (Programmé)", "type": "main", "index": 0 } ] ] },
+    "Notion — posts du jour (Programmé)": { "main": [ [ { "node": "Aiguiller par réseau", "type": "main", "index": 0 } ] ] },
+    "Aiguiller par réseau": {
+      "main": [
+        [ { "node": "Publier sur LinkedIn", "type": "main", "index": 0 } ],
+        [ { "node": "Publier sur Facebook", "type": "main", "index": 0 } ],
+        [ { "node": "Instagram — créer le média", "type": "main", "index": 0 } ],
+        [ { "node": "Envoyer sur TikTok (boîte de réception)", "type": "main", "index": 0 } ]
+      ]
+    },
+    "Publier sur LinkedIn": { "main": [ [ { "node": "Notion — marquer « Publié »", "type": "main", "index": 0 } ] ] },
+    "Publier sur Facebook": { "main": [ [ { "node": "Notion — marquer « Publié »", "type": "main", "index": 0 } ] ] },
+    "Instagram — créer le média": { "main": [ [ { "node": "Instagram — publier", "type": "main", "index": 0 } ] ] },
+    "Instagram — publier": { "main": [ [ { "node": "Notion — marquer « Publié »", "type": "main", "index": 0 } ] ] },
+    "Envoyer sur TikTok (boîte de réception)": { "main": [ [ { "node": "Notion — marquer « Publié »", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}
